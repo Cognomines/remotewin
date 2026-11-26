@@ -19,7 +19,7 @@ Backdrop::Backdrop(const SurfaceKit& kit, wl_surface* parent)
     std::fill(pixel.begin(), pixel.end(), std::uint8_t{0});
     pixel[3] = 0xFF;
     wl_subsurface_place_below(subsurface_, parent);
-    wl_subsurface_set_desync(subsurface_);
+    wl_subsurface_set_sync(subsurface_);
 }
 
 Backdrop::~Backdrop() {
@@ -35,6 +35,12 @@ void Backdrop::cover(const Box& area) {
     wl_subsurface_set_position(subsurface_, area.x, area.y);
     wp_viewport_set_destination(viewport_, area.width, area.height);
     wl_surface_attach(surface_, black_.buffer(), 0, 0);
+    wl_surface_damage_buffer(surface_, 0, 0, 1, 1);
+    wl_surface_commit(surface_);
+}
+
+void Backdrop::repaint_with_parent() {
+    if (area_.empty()) return;
     wl_surface_damage_buffer(surface_, 0, 0, 1, 1);
     wl_surface_commit(surface_);
 }

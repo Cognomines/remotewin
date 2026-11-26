@@ -237,7 +237,7 @@ void WindowMirror::drop_surface() {
     lock_holds_shortcuts_ = false;
     guest_cursor_.reset();
     overlay_.reset();
-    backdrop_.reset();
+    surface_->drop_letterbox();
     geometry_corner_ = Point{};
     popup_.reset();
     subsurface_.reset();
@@ -538,10 +538,9 @@ void WindowMirror::fit_into(const ToplevelConfigure& configure) {
         const Size window = window_size();
         surface_->crop_to(window);
         if (shown.width < window.width || shown.height < window.height) {
-            if (backdrop_ == nullptr) backdrop_ = std::make_unique<Backdrop>(kit_.surfaces, surface());
-            backdrop_->cover(Box::of(Point{}, window));
+            surface_->letterbox(Box::of(Point{}, window));
         } else {
-            backdrop_.reset();
+            surface_->drop_letterbox();
         }
         toplevel_->set_window_geometry(Box::of(Point{}, window));
     }
@@ -550,19 +549,18 @@ void WindowMirror::fit_into(const ToplevelConfigure& configure) {
 
 void WindowMirror::fit_given(Size given, Size natural) {
     if (natural == given) {
-        backdrop_.reset();
+        surface_->drop_letterbox();
         surface_->fit_one_to_one();
         toplevel_->set_window_geometry(Box::of(Point{}, natural));
     } else if (natural.width <= given.width && natural.height <= given.height) {
         surface_->fit_one_to_one();
         const Point corner{(given.width - natural.width) / 2, (given.height - natural.height) / 2};
         const Box whole{-corner.x, -corner.y, given.width, given.height};
-        if (backdrop_ == nullptr) backdrop_ = std::make_unique<Backdrop>(kit_.surfaces, surface());
-        backdrop_->cover(whole);
+        surface_->letterbox(whole);
         toplevel_->set_window_geometry(whole);
         geometry_corner_ = whole.corner();
     } else {
-        backdrop_.reset();
+        surface_->drop_letterbox();
         surface_->fit_to(given);
         toplevel_->set_window_geometry(Box::of(Point{}, given));
     }

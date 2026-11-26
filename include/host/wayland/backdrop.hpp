@@ -23,6 +23,7 @@ public:
     Backdrop& operator=(Backdrop&&) = delete;
 
     void cover(const Box& area);
+    void repaint_with_parent();
 
 private:
     Seat& seat_;

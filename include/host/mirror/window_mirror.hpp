@@ -20,7 +20,6 @@
 #include "host/mirror/mirror_state.hpp"
 #include "host/mirror/move_requests.hpp"
 #include "host/mirror/state_sync.hpp"
-#include "host/wayland/backdrop.hpp"
 #include "host/wayland/cursor_overlay.hpp"
 #include "host/wayland/mirror_surface.hpp"
 #include "host/wayland/popup_events.hpp"
@@ -180,7 +179,6 @@ private:
     std::unique_ptr<ToplevelRole> toplevel_;
     std::unique_ptr<PopupRole> popup_;
     std::unique_ptr<SubsurfaceRole> subsurface_;
-    std::unique_ptr<Backdrop> backdrop_;
     std::unique_ptr<ToplevelIcon> icon_;
     std::unique_ptr<ShortcutsInhibitor> inhibitor_;
     bool lock_holds_shortcuts_ = false;

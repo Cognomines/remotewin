@@ -5,7 +5,6 @@
 #include "host/input/held_keys.hpp"
 #include "host/loop/signal.hpp"
 #include "host/mirror/settled_room.hpp"
-#include "host/wayland/backdrop.hpp"
 #include "host/wayland/mirror_surface.hpp"
 #include "host/wayland/surface_input.hpp"
 #include "host/wayland/surface_kit.hpp"
@@ -75,7 +74,6 @@ private:
     CursorPlayer cursor_;
     MirrorSurface surface_;
     ToplevelRole toplevel_;
-    std::unique_ptr<Backdrop> backdrop_;
     ToplevelConfigure configure_;
     SettledRoom room_;
     HeldKeys held_keys_;

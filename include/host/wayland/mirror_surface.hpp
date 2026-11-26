@@ -32,6 +32,7 @@ struct wp_viewport;
 
 namespace rwin::host {
 
+class Backdrop;
 class SurfaceInput;
 class SyncTimeline;
 
@@ -65,6 +66,8 @@ public:
     void crop_to(Size logical);
     void fit_to(Size logical);
     [[nodiscard]] ViewMapping mapping() const noexcept;
+    void letterbox(const Box& window);
+    void drop_letterbox();
 
     void shape_input(std::vector<Box> picture_rects);
     void take_no_input(bool none);
@@ -137,6 +140,7 @@ private:
     bool on_gpu_ = false;
     ShmBuffer* pixels_waiting_ = nullptr;
     std::unique_ptr<ShmBuffer> blank_pixel_;
+    std::unique_ptr<Backdrop> backdrop_;
     bool blank_ = false;
     bool blank_waiting_ = false;
     bool frame_dropped_ = false;

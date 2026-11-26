@@ -143,14 +143,14 @@ void MonitorSession::fit() {
     const Size natural = ViewMapping::one_to_one(picture, surface_.scale()).logical();
     const Size room = configure_.size.empty() ? natural : configure_.size;
     if (room == natural) {
-        backdrop_.reset();
+        surface_.drop_letterbox();
         surface_.fit_one_to_one();
         toplevel_.set_window_geometry(Box::of(Point{}, natural));
         surface_.commit();
         return;
     }
     if (ViewMapping::device_size(room, surface_.scale()) == picture) {
-        backdrop_.reset();
+        surface_.drop_letterbox();
         surface_.fit_to(room);
         toplevel_.set_window_geometry(Box::of(Point{}, room));
         surface_.commit();
@@ -162,8 +162,7 @@ void MonitorSession::fit() {
                       std::max(1, static_cast<int>(std::floor(picture.height * scale)))};
     surface_.fit_to(fitted);
     const Box whole{-(room.width - fitted.width) / 2, -(room.height - fitted.height) / 2, room.width, room.height};
-    if (backdrop_ == nullptr) backdrop_ = std::make_unique<Backdrop>(kit_, surface_.surface());
-    backdrop_->cover(whole);
+    surface_.letterbox(whole);
     toplevel_.set_window_geometry(whole);
     surface_.commit();
 }

@@ -2,6 +2,7 @@
 
 #include "host/export/slot_lease.hpp"
 #include "host/export/surface_memory.hpp"
+#include "host/wayland/backdrop.hpp"
 #include "host/wayland/drm_sync_device.hpp"
 #include "host/wayland/globals.hpp"
 #include "host/wayland/seat.hpp"
@@ -83,6 +84,7 @@ MirrorSurface::MirrorSurface(const SurfaceKit& kit, SurfaceInput& input)
 }
 
 MirrorSurface::~MirrorSurface() {
+    backdrop_.reset();
     kit_.seat.forget(surface_);
     held_.clear();
     sync_.reset();
@@ -196,8 +198,16 @@ void MirrorSurface::commit() {
     apply_view();
     apply_input();
     apply_opaque();
+    if (backdrop_ != nullptr) backdrop_->repaint_with_parent();
     wl_surface_commit(surface_);
 }
+
+void MirrorSurface::letterbox(const Box& window) {
+    if (backdrop_ == nullptr) backdrop_ = std::make_unique<Backdrop>(kit_, surface_);
+    backdrop_->cover(window);
+}
+
+void MirrorSurface::drop_letterbox() { backdrop_.reset(); }
 
 void MirrorSurface::apply_view() {
     if (picture_.empty()) return;
