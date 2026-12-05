@@ -34,6 +34,7 @@
 #include "proto/move_size_kind.hpp"
 #include "proto/window_id.hpp"
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -185,6 +186,7 @@ private:
     std::unique_ptr<CursorOverlay> overlay_;
     std::optional<Point> guest_cursor_;
     MoveRequests moves_;
+    std::chrono::milliseconds refresh_interval_{17};
     StateSync maximize_;
     StateSync minimize_;
     ResizeBorder border_;

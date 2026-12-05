@@ -169,7 +169,12 @@ void WindowMirror::make_surface() {
     surface_->rescaled.connect([this] { rescaled(); });
     surface_->picture_resized.connect([this] { picture_changed(); });
     surface_->shared_refused.connect([this](const std::string& why) { shared_refused(window(), why); });
-    surface_->presented.connect([this](const FrameStamps& stamps) { presented(stamps); });
+    surface_->presented.connect([this](const FrameStamps& stamps) {
+        if (stamps.refresh_ns > 0) {
+            refresh_interval_ = std::chrono::ceil<std::chrono::milliseconds>(std::chrono::nanoseconds{stamps.refresh_ns});
+        }
+        presented(stamps);
+    });
     surface_->first_mapped.connect([this] {
         mapped_at_ = now_ns();
         mapped_now(window());
@@ -247,6 +252,7 @@ void WindowMirror::drop_surface() {
     made_against_ = 0;
     pointer_.reset();
     configure_ = ToplevelConfigure{};
+    moves_.reset();
     held_ = false;
     taken_ = Size{};
     caption_.clear();
@@ -328,9 +334,9 @@ void WindowMirror::rescaled() {
 void WindowMirror::resized_in_guest() {
     if (toplevel_ == nullptr || !toplevel_->configured()) return;
     const Size natural = logical_of(picture_);
-    if (wanted_.has_value() && natural == *wanted_) {
+    if (wanted_.has_value() && natural == *wanted_ && moves_.idle()) {
         wanted_.reset();
-    } else if (!wanted_.has_value() && !configure_.size.empty() && !held_ && !window_.maximized()
+    } else if (!wanted_.has_value() && !configure_.resizing && !configure_.size.empty() && !held_ && !window_.maximized()
                && natural != configure_.size) {
         resized_by_guest(window());
     }
@@ -478,6 +484,7 @@ bool WindowMirror::covers_monitor() const noexcept {
 
 void WindowMirror::configured(const ToplevelConfigure& configure) {
     const bool was_activated = configure_.activated;
+    const bool was_resizing = configure_.resizing;
     const Size previous_limit = picture_limits().largest;
     configure_ = configure;
     const PictureLimits limits = picture_limits();
@@ -487,15 +494,25 @@ void WindowMirror::configured(const ToplevelConfigure& configure) {
     held_ = meaning.held();
     if (limits.largest != previous_limit) apply_limits();
     if (std::exchange(minimize_owed_, false)) toplevel_->minimize();
-    if (!configure.resizing) resize_edges_ = 0;
+    if (configure.resizing) moves_.begin_resize(refresh_interval_);
     if (meaning.kind == ConfigureMeaning::Kind::Placed) {
         maximize_.compositor_insists(false, now_ns());
     } else {
         maximize_.compositor_says(configure.maximized, now_ns());
     }
     take_size(configure, meaning);
+    if ((configure.resizing || was_resizing) && !moves_.idle() && !wanted_ && !held_
+        && !configure.size.empty() && style_.sizable()) {
+        // A reversal can target the current picture while an older resize is still on the wire.
+        wanted_ = meaning.guest_size.value_or(logical_of(picture_));
+    }
     fit_into(configure);
     ask_for_wanted();
+    if (was_resizing && !configure.resizing) {
+        if (held_ || configure.size.empty() || !style_.sizable()) moves_.reset();
+        else moves_.finish_resize();
+    }
+    if (!configure.resizing) resize_edges_ = 0;
     if (!was_activated && configure.activated) RWIN_DEBUG("focus", "{} activated by the compositor", window());
 }
 
@@ -512,7 +529,7 @@ void WindowMirror::take_size(const ToplevelConfigure& configure, const Configure
 
 void WindowMirror::ask_for_wanted() {
     if (!wanted_.has_value() || toplevel_ == nullptr) return;
-    if (logical_of(picture_) == *wanted_) {
+    if (logical_of(picture_) == *wanted_ && moves_.idle()) {
         wanted_.reset();
         return;
     }
@@ -533,7 +550,8 @@ void WindowMirror::answered(const Box& asked, const Box& got) {
 void WindowMirror::fit_into(const ToplevelConfigure& configure) {
     if (toplevel_ == nullptr || surface_ == nullptr) return;
     const Size shown = logical_of(shown_picture());
-    const Size window = window_size();
+    const bool resizing = configure.resizing && !held_ && !configure.size.empty();
+    const Size window = resizing ? configure.size : window_size();
     geometry_corner_ = Point{};
     if (!configure.size.empty() && (held_ || (configure.maximized && window != configure.size))) {
         fit_given(configure.size, shown);

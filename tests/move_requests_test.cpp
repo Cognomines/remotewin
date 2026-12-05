@@ -87,6 +87,34 @@ void unanswered_is_given_up() {
     check(guest.asked.size() == 2, "and nothing more while nothing new is wanted");
 }
 
+void a_drag_sends_the_latest_size_as_soon_as_the_guest_moves() {
+    Guest guest;
+    guest.moves.begin_resize(std::chrono::milliseconds{16});
+    guest.moves.want_size(Size{810, 600}, ResizeBorder::kLeft);
+    guest.moves.want_size(Size{820, 600}, ResizeBorder::kLeft);
+    guest.moves.want_size(Size{830, 600}, ResizeBorder::kLeft);
+    check(guest.asked == std::vector<Box>{{90, 100, 810, 600}}, "the first size is immediate");
+    guest.moves.reported(Box{90, 100, 810, 600});
+    check(guest.asked == std::vector<Box>{{90, 100, 810, 600}, {70, 100, 830, 600}},
+          "the latest size goes out as soon as the guest reports progress; the right edge stays fixed");
+    guest.moves.reported(Box{70, 100, 830, 600});
+    check(guest.moves.idle() && guest.answered.size() == 2, "the final size settles");
+}
+
+void release_flushes_a_reversal_even_if_the_guest_still_reports_the_start_size() {
+    Guest guest;
+    guest.moves.begin_resize(std::chrono::milliseconds{17});
+    guest.moves.want_size(Size{850, 600}, ResizeBorder::kRight);
+    guest.moves.want_size(Size{800, 600}, ResizeBorder::kRight);
+    guest.moves.finish_resize();
+    check(guest.asked == std::vector<Box>{{100, 100, 850, 600}, {100, 100, 800, 600}},
+          "release sends the final target before either the next tick or the previous answer");
+    guest.moves.reported(Box{100, 100, 850, 600});
+    check(!guest.moves.idle(), "the previous target is not the final answer");
+    guest.moves.reported(Box{100, 100, 800, 600});
+    check(guest.moves.idle(), "the final target settles");
+}
+
 void late_answer_is_not_a_refusal() {
     Guest guest;
     guest.moves.want_size(Size{810, 600}, ResizeBorder::kRight);
@@ -129,6 +157,8 @@ int main() {
     keeps_the_edges_not_moved();
     size_and_place_together();
     nothing_to_ask();
+    a_drag_sends_the_latest_size_as_soon_as_the_guest_moves();
+    release_flushes_a_reversal_even_if_the_guest_still_reports_the_start_size();
     unanswered_is_given_up();
     late_answer_is_not_a_refusal();
     refusal_is_an_answer();
