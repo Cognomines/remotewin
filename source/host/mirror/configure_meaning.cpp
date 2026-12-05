@@ -22,6 +22,11 @@ int within(int length, int smallest, int largest) noexcept {
 
 }
 
+Size ConfigureMeaning::work_area_limit(const ToplevelConfigure& configure, Size guest_work_area) noexcept {
+    // A placed window belongs to the host layout, which can be larger than the Windows desktop.
+    return kind_of(configure) == Kind::Placed ? Size{} : guest_work_area;
+}
+
 ConfigureMeaning ConfigureMeaning::of(const ToplevelConfigure& configure, const Guest& guest) noexcept {
     ConfigureMeaning meaning;
     meaning.kind = kind_of(configure);

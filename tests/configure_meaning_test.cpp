@@ -68,6 +68,15 @@ void hyprland_floating_window_said_maximized() {
 }
 
 void hyprland_maximize_and_fullscreen() {
+    const Size client{1916, 1097};
+    const Size guest_room{1920, 1040};
+    const ToplevelConfigure decorated = hyprland(client);
+    auto explorer = guest(Size{1900, 1033});
+    explorer.largest = ConfigureMeaning::work_area_limit(decorated, guest_room);
+    check(ConfigureMeaning::of(decorated, explorer).guest_size == client,
+          "the host client size below the hyprbar can exceed the guest work area");
+    check(ConfigureMeaning::work_area_limit(kwin(client), guest_room) == guest_room,
+          "an ordinary free window keeps the guest work area limit");
     const ConfigureMeaning maximized = ConfigureMeaning::of(hyprland(kHyprlandAlone), guest(kHyprlandHalf));
     check(maximized.kind == Kind::Placed && maximized.guest_size == std::optional<Size>(kHyprlandAlone),
           "Hyprland's own maximise is one more placement");

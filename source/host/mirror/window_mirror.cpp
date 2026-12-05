@@ -390,7 +390,8 @@ void WindowMirror::apply_limits() {
 }
 
 PictureLimits WindowMirror::picture_limits() const noexcept {
-    return PictureLimits::of(limits_, window_.margins(), window_.picture_padding(), kit_.desktop.work_area.size());
+    const Size room = ConfigureMeaning::work_area_limit(configure_, kit_.desktop.work_area.size());
+    return PictureLimits::of(limits_, window_.margins(), window_.picture_padding(), room);
 }
 
 Size WindowMirror::logical_limit(Size picture) const noexcept {
@@ -477,12 +478,14 @@ bool WindowMirror::covers_monitor() const noexcept {
 
 void WindowMirror::configured(const ToplevelConfigure& configure) {
     const bool was_activated = configure_.activated;
+    const Size previous_limit = picture_limits().largest;
     configure_ = configure;
     const PictureLimits limits = picture_limits();
     const ConfigureMeaning meaning = ConfigureMeaning::of(
         configure, ConfigureMeaning::Guest{logical_of(picture_), logical_limit(limits.smallest),
                                            logical_limit(limits.largest), style_.sizable()});
     held_ = meaning.held();
+    if (limits.largest != previous_limit) apply_limits();
     if (std::exchange(minimize_owed_, false)) toplevel_->minimize();
     if (!configure.resizing) resize_edges_ = 0;
     if (meaning.kind == ConfigureMeaning::Kind::Placed) {
@@ -557,7 +560,7 @@ void WindowMirror::fit_given(Size given, Size natural) {
         surface_->fit_one_to_one();
         const Point corner{(given.width - natural.width) / 2, (given.height - natural.height) / 2};
         const Box whole{-corner.x, -corner.y, given.width, given.height};
-        surface_->letterbox(whole);
+        surface_->letterbox(whole, configure_.fullscreen ? 0xFF : 0);
         toplevel_->set_window_geometry(whole);
         geometry_corner_ = whole.corner();
     } else {
