@@ -87,18 +87,17 @@ void unanswered_is_given_up() {
     check(guest.asked.size() == 2, "and nothing more while nothing new is wanted");
 }
 
-void a_drag_sends_the_latest_size_as_soon_as_the_guest_moves() {
+void a_drag_sends_each_size_immediately() {
     Guest guest;
     guest.moves.begin_resize(std::chrono::milliseconds{16});
     guest.moves.want_size(Size{810, 600}, ResizeBorder::kLeft);
     guest.moves.want_size(Size{820, 600}, ResizeBorder::kLeft);
     guest.moves.want_size(Size{830, 600}, ResizeBorder::kLeft);
-    check(guest.asked == std::vector<Box>{{90, 100, 810, 600}}, "the first size is immediate");
+    check(guest.asked == std::vector<Box>{{90, 100, 810, 600}, {80, 100, 820, 600}, {70, 100, 830, 600}},
+          "every drag size is sent immediately so the guest follows the host boundary; the right edge stays fixed");
     guest.moves.reported(Box{90, 100, 810, 600});
-    check(guest.asked == std::vector<Box>{{90, 100, 810, 600}, {70, 100, 830, 600}},
-          "the latest size goes out as soon as the guest reports progress; the right edge stays fixed");
     guest.moves.reported(Box{70, 100, 830, 600});
-    check(guest.moves.idle() && guest.answered.size() == 2, "the final size settles");
+    check(guest.moves.idle(), "the final size settles");
 }
 
 void release_flushes_a_reversal_even_if_the_guest_still_reports_the_start_size() {
@@ -157,7 +156,7 @@ int main() {
     keeps_the_edges_not_moved();
     size_and_place_together();
     nothing_to_ask();
-    a_drag_sends_the_latest_size_as_soon_as_the_guest_moves();
+    a_drag_sends_each_size_immediately();
     release_flushes_a_reversal_even_if_the_guest_still_reports_the_start_size();
     unanswered_is_given_up();
     late_answer_is_not_a_refusal();

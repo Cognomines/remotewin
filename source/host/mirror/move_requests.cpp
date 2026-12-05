@@ -36,14 +36,7 @@ void MoveRequests::reported(const Box& frame) {
     if (landed != outstanding_.end()) {
         const bool newest = std::next(landed) == outstanding_.end();
         outstanding_.erase(outstanding_.begin(), std::next(landed));
-        if (newest) {
-            settle(frame);
-        } else if (resizing_ && (size_ || corner_)) {
-            // The guest is still moving toward an older target. Send the latest
-            // wanted size now so it chases the host boundary without waiting for
-            // a stale answer.
-            ask_next();
-        }
+        if (newest) settle(frame);
         return;
     }
     if (frame == reported_when_asked_) return;
@@ -56,13 +49,17 @@ void MoveRequests::want_size(Size frame, std::uint32_t moving) {
     if (frame.empty()) return;
     size_ = frame;
     moving_ = moving;
+    if (resizing_) {
+        ask_next();
+        return;
+    }
     if (!outstanding_.empty() && answer_due_->active()) return;
     ask_next();
 }
 
 void MoveRequests::want_corner(Point corner) {
     corner_ = corner;
-    if (!outstanding_.empty() && answer_due_->active()) return;
+    if (!resizing_ && !outstanding_.empty() && answer_due_->active()) return;
     ask_next();
 }
 
