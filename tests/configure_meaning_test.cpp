@@ -89,13 +89,14 @@ void hyprland_before_the_window_is_mapped() {
           "the tile's size is taken before the maximized state arrives");
 }
 
-void a_placement_being_resized_waits() {
+void a_placement_tracks_the_drag() {
     ToplevelConfigure dragging = hyprland(Size{700, 1000});
     dragging.resizing = true;
     const ConfigureMeaning during = ConfigureMeaning::of(dragging, guest(kHyprlandHalf));
-    check(during.kind == Kind::Placed && !during.guest_size.has_value(), "nothing is asked while the tile is resized");
-    const ConfigureMeaning after = ConfigureMeaning::of(hyprland(Size{700, 1000}), guest(kHyprlandHalf));
-    check(after.guest_size == std::optional<Size>(Size{700, 1000}), "the settled size is");
+    check(during.kind == Kind::Placed && !during.held() && during.guest_size == dragging.size,
+          "a maximized+tiled configure requests its size during the drag without holding a maximize");
+    const ConfigureMeaning after = ConfigureMeaning::of(hyprland(dragging.size), guest(dragging.size));
+    check(!after.guest_size.has_value(), "settling at the size already taken asks nothing more");
 }
 
 void a_guest_that_cannot_take_the_size() {
@@ -174,7 +175,7 @@ int main() {
     hyprland_floating_window_said_maximized();
     hyprland_maximize_and_fullscreen();
     hyprland_before_the_window_is_mapped();
-    a_placement_being_resized_waits();
+    a_placement_tracks_the_drag();
     a_guest_that_cannot_take_the_size();
     kwin_maximize_and_restore();
     kwin_quick_tile_and_resize();

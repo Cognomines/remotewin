@@ -492,6 +492,7 @@ void WindowMirror::configured(const ToplevelConfigure& configure) {
     }
     take_size(configure, meaning);
     fit_into(configure);
+    ask_for_wanted();
     if (!was_activated && configure.activated) RWIN_DEBUG("focus", "{} activated by the compositor", window());
 }
 
@@ -501,11 +502,9 @@ void WindowMirror::take_size(const ToplevelConfigure& configure, const Configure
         taken_ = Size{};
         return;
     }
-    if (meaning.kind == ConfigureMeaning::Kind::Placed && configure.resizing) return;
     if (configure.size == taken_) return;
     taken_ = configure.size;
     wanted_ = meaning.guest_size;
-    ask_for_wanted();
 }
 
 void WindowMirror::ask_for_wanted() {
@@ -531,18 +530,20 @@ void WindowMirror::answered(const Box& asked, const Box& got) {
 void WindowMirror::fit_into(const ToplevelConfigure& configure) {
     if (toplevel_ == nullptr || surface_ == nullptr) return;
     const Size shown = logical_of(shown_picture());
+    const Size window = window_size();
     geometry_corner_ = Point{};
-    if ((configure.maximized || configure.fullscreen) && !configure.size.empty()) {
+    if (!configure.size.empty() && (held_ || (configure.maximized && window != configure.size))) {
         fit_given(configure.size, shown);
     } else {
-        const Size window = window_size();
         surface_->crop_to(window);
         if (shown.width < window.width || shown.height < window.height) {
-            surface_->letterbox(Box::of(Point{}, window));
+            if (resize_edges_ & ResizeBorder::kLeft) geometry_corner_.x = std::min(0, shown.width - window.width);
+            if (resize_edges_ & ResizeBorder::kTop) geometry_corner_.y = std::min(0, shown.height - window.height);
+            surface_->letterbox(Box::of(geometry_corner_, window), 0);
         } else {
             surface_->drop_letterbox();
         }
-        toplevel_->set_window_geometry(Box::of(Point{}, window));
+        toplevel_->set_window_geometry(Box::of(geometry_corner_, window));
     }
     surface_->commit();
 }

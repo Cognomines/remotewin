@@ -26,7 +26,6 @@ ConfigureMeaning ConfigureMeaning::of(const ToplevelConfigure& configure, const 
     ConfigureMeaning meaning;
     meaning.kind = kind_of(configure);
     if (meaning.held() || configure.size.empty() || !guest.sizable) return meaning;
-    if (meaning.kind == Kind::Placed && configure.resizing) return meaning;
     const Size taken{within(configure.size.width, guest.smallest.width, guest.largest.width),
                      within(configure.size.height, guest.smallest.height, guest.largest.height)};
     if (taken != guest.size) meaning.guest_size = taken;
