@@ -197,6 +197,7 @@ private:
     Size taken_;
     std::optional<Size> wanted_;
     Size picture_;
+    Size settled_padding_;
     std::uint32_t resize_edges_ = 0;
     bool asked_fullscreen_ = false;
     bool minimize_owed_ = false;

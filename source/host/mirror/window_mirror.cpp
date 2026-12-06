@@ -351,6 +351,9 @@ void WindowMirror::follow(const GuestWindow& window) {
     style_ = Win32Style{window};
     limits_ = window.limits();
     moves_.reported(window.frame());
+    // Mid-resize the picture trails the frame, so their difference is lag, not
+    // padding; it is only learned from a settled window.
+    if (!configure_.resizing && moves_.idle()) settled_padding_ = window.picture_padding();
     const ViewMapping view = mapping();
     const GuestWindow::Margins margins = window.margins();
     const Box band = view.logical_box(Box{0, 0, margins.left, margins.top});
@@ -397,7 +400,7 @@ void WindowMirror::apply_limits() {
 
 PictureLimits WindowMirror::picture_limits() const noexcept {
     const Size room = ConfigureMeaning::work_area_limit(configure_, kit_.desktop.work_area.size());
-    return PictureLimits::of(limits_, window_.margins(), window_.picture_padding(), room);
+    return PictureLimits::of(limits_, window_.margins(), settled_padding_, room);
 }
 
 Size WindowMirror::logical_limit(Size picture) const noexcept {
@@ -535,8 +538,8 @@ void WindowMirror::ask_for_wanted() {
     }
     if (in_state()) return;
     const Size picture = ViewMapping::picture_for(*wanted_, scale());
-    const Size padding = window_.picture_padding();
-    moves_.want_size(Size{picture.width + padding.width, picture.height + padding.height}, resize_edges_);
+    moves_.want_size(Size{picture.width + settled_padding_.width, picture.height + settled_padding_.height},
+                     resize_edges_);
 }
 
 void WindowMirror::answered(const Box& asked, const Box& got) {

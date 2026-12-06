@@ -59,7 +59,11 @@ void MoveRequests::want_size(Size frame, std::uint32_t moving) {
 
 void MoveRequests::want_corner(Point corner) {
     corner_ = corner;
-    if (!resizing_ && !outstanding_.empty() && answer_due_->active()) return;
+    if (resizing_) {
+        ask_next();
+        return;
+    }
+    if (!outstanding_.empty() && answer_due_->active()) return;
     ask_next();
 }
 
